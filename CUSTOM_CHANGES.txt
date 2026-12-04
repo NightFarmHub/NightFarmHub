@@ -1,0 +1,230 @@
+﻿NightFarmHub - custom changes
+=============================
+NightFarmHub is a customised build of Roblox MultiHub 1.4.6.
+To rebuild: "Rebuild (only needed after editing the source).bat" or "START HERE - Build and Run.bat".
+To publish a new version to everyone: "Pubblica aggiornamento.bat" (see 25).
+
+
+BASE: OFFICIAL 1.4.6 FEATURES MERGED IN
+   - Roblox updating itself: the watcher pauses during the update, a launch waits up to ~6 min instead of failing
+     after 60 s, and batch launches wait for the update to finish. Health.cs alerts / reconnect / relaunch also
+     stay paused while Roblox updates (our addition).
+   - Beta > In-game volume: sets the Roblox volume on every launch (0 = muted).
+   - New private-server share links (roblox.com/share?code=...): resolved with the account's login at launch time,
+     inside LaunchAsync, so they also work with /open, /reopen, presets and the watcher. An account's saved game
+     always wins over the choice on the Launch page.
+   - Settings > Interface > "Run lighter when minimized" (on by default). Unlike the official version, presence
+     keeps updating while minimized, because alerts and auto-reconnect depend on it.
+   - The support bundle hides the webhook URL and the bot token.
+   NOT taken (we already had our own version): webhook screenshots every X minutes (see 1), the official
+   Discord bot commands (see 2), the official Webhook.SendImage.
+
+
+DISCORD
+1) Screenshots to Discord (Settings > Discord alerts)
+   Every X minutes, one screenshot of every Roblox window started by the app, even when minimized (it is briefly
+   restored behind the other windows without taking focus). "Send screenshots now" button. Nothing is saved on
+   the PC. Files: Shots.cs, Webhook.SendImage, Thumb.CaptureJpeg (Monitor.cs).
+
+2) Discord commands (Settings > Discord alerts) - your own free Discord bot, only your user ID can use them
+   /screen              ONE image (grid) with every window, its name and real status underneath
+   /list                real status of every account: in game / out of game / starting / closed / cookie expired
+   /open accounts:..    launches the named accounts (or all), ALWAYS minimized to the taskbar (minimized:False
+                        leaves them open). If Roblox reopens the window while joining, it is minimized again
+                        (checks after 15 and 45 s) unless you are using it or it shows a captcha.
+   /close accounts:..   closes the named accounts (empty = all) and remembers them with their game
+   /reopen accounts:..  relaunches them minimized (empty = all; without a /close first it relaunches the running ones)
+   /hub action:open|close|status   opens / closes NightFarmHub itself (closing keeps the Roblox windows open)
+   /clearchat           in that channel, deletes the messages of your bot and of the NightFarmHub webhook
+                        (alerts, screenshots). Other people's messages and the live status message stay.
+                        Looks at the last 5000 messages; works with NightFarmHub closed (background agent).
+   /deletegroup         deletes a group; its accounts stay, without a group.
+   /open, /close and /reopen also take a group option, with the group names suggested by Discord.
+   Discord suggests account names while you type. Needs: bot token, server ID and your user ID.
+   /hub open needs the background agent (NightFarmHub.exe --agent): a small icon in the notification area. It
+   starts with Windows if you turn that on, and starts by itself whenever NightFarmHub closes (X, tray or
+   /hub close) while the bot is on. The Windows startup entries are rewritten with the current path on every
+   start, so moving or renaming the folder does not break them. TLS 1.2 is enabled at startup (before, the agent
+   could not connect to Discord).
+   Files: DiscordBot.cs, DiscordClear.cs, MainForm.Remote.cs, MainForm.Extras.cs, Agent.cs.
+
+3) Automatic alerts in the webhook channel (Settings > Discord alerts)
+   - Account out of game: the window is open but Roblox presence says it has not been in a game for X minutes
+     (usually a lost connection); a message arrives with a picture of that window. Needs 'Show presence'.
+   - Frozen window (optional): the picture has not changed for X minutes (non-minimized windows only). Nearly
+     all-black windows (e.g. a script that blacks out the screen) are ignored.
+   File: Health.cs.
+
+4) Captcha / security check alert (Settings > Discord alerts)
+   For 'Hold the button to confirm you're human' and any other verification page (a mostly white page inside the
+   window). A message with a picture of the window goes to the webhook channel; a window reopened by the app is
+   not minimized while it shows the check. NightFarmHub does NOT solve anything: you do it.
+   Option 'Also look inside minimized windows now and then': every N minutes ONE minimized window is brought up
+   for ~1.5 s, checked and minimized again (if a captcha is there it stays open and the alert goes out at once).
+   File: HumanCheck.cs.
+
+
+RECONNECT AND RELAUNCH
+5) Close and relaunch on disconnect (Settings > Discord alerts)
+   When a window shows Roblox's 'Disconnected' message (e.g. Error Code 256/277) on two checks in a row
+   (~15-30 s), the window is closed and the account is relaunched straight into its game. Roblox's own Reconnect
+   button is NOT clicked (it does not really work). Minimized windows are checked when presence has said "out of
+   game" for 'Wait' seconds. Separate option: also relaunch if it stays out of game ~5 minutes without the
+   message. While it relaunches, the watcher leaves that account alone (no double relaunch). The message is
+   recognised by the colour of the panel and the white button. Files: AutoReconnect.cs, Health.cs.
+
+6) Windows reopened by the app (watcher / auto-relaunch) go straight to the taskbar, minimized (option, on by
+   default). File: WindowTools.cs.
+
+7) Accounts kicked right after a relaunch (Health.cs)
+   - After a relaunch, the game's first teleport (lobby -> game server) sometimes fails with "Disconnected from
+     game, please reconnect", and the app ended up in a close / relaunch / kicked loop.
+   - If an account is disconnected again within 10 minutes of its last relaunch, the app waits longer before
+     relaunching it: 45 s, then 90 s, then 3 minutes (written in the log). The wait runs on its own: the other
+     accounts keep being checked meanwhile.
+   - Before relaunching, the Roblox window is closed normally (like the X) to leave the server cleanly; only if it
+     is still open after 3 seconds is it terminated.
+
+
+PERFORMANCE AND MEMORY
+8) RAM trim after a server change (Perf > Memory)
+   Waits until the window has finished loading, then trims it once. A freshly opened window is not trimmed for
+   its first 5 minutes (it is loading the game and doing the lobby -> game teleport). The automatic RAM clean
+   at 85% is unchanged. 'Max alts' no longer trims a window that is loading. File: SmartTrim.cs.
+
+9) RAM cleaner with a single Yes (Perf > Memory > 'Set up (one Yes)')
+   Creates a Windows scheduled task ('RobloxMultiHub RAM cleaner', no schedule) that starts the cleaner as
+   administrator when NightFarmHub asks for it: no permission popup on every start, also from Discord. 'Remove'
+   deletes it. If you move the folder (or the exe gets a new name), press 'Set up' again.
+   Files: MemTask.cs, MainForm.Memory.cs, MemClean.cs.
+
+10) Roblox version picker (Settings > Launching > "Roblox version")
+   Automatic, or one of the installed version-... folders; with a version chosen, every launch uses that build.
+   Roblox only lets the current live version into games: an older build asks to update.
+
+11) Faster page switching (MainForm.cs)
+   - Clicking the page you are already on does nothing (before, it rebuilt everything).
+   - Quick clicks in a row switch at once, without animation.
+   - Layout, Monitor and Presets refresh after the animation and at most once a second.
+   - Pages are prepared in the background 1.5 s after startup, so even the first visit is fast.
+
+
+LOOK AND FEEL
+12) Home page as a dashboard ("Panoramica" in Italian) (Dashboard.cs, MainForm.Dashboard.cs)
+   - 4 tiles: accounts in game, open but out of game, relaunches, disconnects (with time and name of the last
+     one). Counts start when NightFarmHub is opened.
+   - CPU and memory charts of all Roblox clients over the last 10 minutes.
+   - One card per account: avatar, status dot, "In game - 1 h 23 min", memory used. Click it to select the
+     account in the list.
+   - "Recent activity": launches, relaunches, disconnects, leaving the game, captchas, errors, with time and icon.
+   - Adapts to the width (tiles on 1 or 2 rows, one or two columns) and scrolls smoothly with a thin bar in the
+     theme colours. With no saved accounts the getting-started guide is still shown.
+
+13) Pop-up notifications (Toast.cs, MainForm.Toasts.cs)
+   Bottom right of the window: disconnected, out of game, captcha, crash breaker, no internet, launch finished,
+   update available / installed. They go away after ~6 s, a click closes them. Turn them off in
+   Settings > Interface > "Pop-up notifications in the window".
+
+14) Windows 11 icons and corners (Icons.cs)
+   - Sidebar with Windows 11 icons (Segoe Fluent Icons) instead of emoji; on a PC without that font the emoji stay.
+   - On Windows 11 the rounded window corners are drawn by Windows (smooth instead of jagged).
+
+15) Themes - 'Appearance' page in the sidebar
+   - Clickable gallery with a preview of every theme; the current one has a coloured border and a tick.
+   - 10 ready themes: Dark, Light, Midnight, Neon purple, Ocean, Forest, Sunset, Crimson, Pink (light), Mint (light).
+   - 'Random theme' now, or 'A different random theme on every start'.
+   - Custom theme: pick a background and an accent colour, the other shades are worked out automatically.
+   - Background picture (cropped like a desktop wallpaper) with 'Dim %' for readability, copied into the data
+     folder (background.*). Option 'Behind the whole window' (on by default): one picture, aligned to the window,
+     running under the top bar, the sidebar, the account list and the pages; turned off, it is only behind the page.
+   - Gradient 'Launch' buttons and the text on coloured buttons follow the theme (dark text on light colours).
+   Files: MainForm.Appearance.cs, Theme.cs, MainForm.cs, AccountCard.cs, Widgets.cs, Models.cs.
+
+16) New icon (app.ico) for the exe, the window, the taskbar, the tray icon and shortcuts. logo_1024.png
+   (transparent corners) is for Discord: bot avatar, Rich Presence logo (asset 'logo') and webhook avatar.
+
+17) Privacy and full screen
+   - 'Privacy' button (eye) next to 'Stop all': hides account names in the list, the cards, the Monitor and the
+     Layout page ('Account 1', 'Account 2'... in your order; @username becomes @••••••). Search, Discord, the log
+     and launches always use the real names. Stays on after a restart.
+   - Full-screen button between '—' and the X: the window fills the screen (taskbar still visible); press again
+     to go back to the previous size. Remembered next time.
+   - Top bar: double-click toggles full screen; dragging it while in full screen shrinks the window and it follows
+     the mouse (like Chrome); dragging the window to the top edge of the screen makes it full screen.
+   - The window can be resized from its edges and corners (before, the content covered them). Minimum size
+     1180 x 660.
+   - The green 'Multi-instance' text in the top bar is only clickable on the text itself; double-clicking the
+     empty space next to it toggles full screen like the rest of the bar.
+   Files: Privacy.cs, MainForm.Window.cs, MainForm.cs, MainForm.Layout.cs.
+
+18) Monitor page (MainForm.Monitor.cs, Anim.cs)
+   - As many columns as fit (3 when the account list is made narrower, more in full screen); cards stretch to fill.
+   - Cards always follow the order of the account list on the left (its sort, filter and ↑ ↓ moves). A relaunched
+     account gets its place back instead of going to the end. Accounts hidden by the filter come after; Roblox
+     windows opened by hand (not in the list) go last.
+   - Fix: when the window went to the background, running animations were thrown away half-way and a new card
+     stayed 24 px tall (only its name visible, the others drawn over it). Animations are now finished instead,
+     and any card left squashed is restored on the next refresh.
+
+
+ACCOUNTS AND GROUPS
+19) Full Italian translation (Settings > Language > Italiano). Labels, options and tooltips are translated
+   (LangItalian.cs). Still in English: activity log messages, some dialogs, drop-down entries and the Help page.
+
+20) Browser login with more browsers (BrowserLogin.cs)
+   'Log in with a browser' also works with Brave, Opera GX and Opera, besides Edge and Chrome. '+ Add' >
+   'Browser for login' picks which one (setting LoginBrowser).
+
+21) Delete a group in the app: right-click an account > 'Move to group' > 'Delete group' > pick the group (the
+   number of accounts is shown in brackets). Asks for confirmation; the accounts stay, without a group. Same
+   function as /deletegroup on Discord.
+
+
+REMOVED FROM THE OFFICIAL APP
+22) Donations and the project's Discord
+   - Removed the Discord icon top left (next to "Multi-account launcher").
+   - Removed the Settings section "Support this project" ("Buy us a coffee", "Join our Discord") and its links.
+   - Removed the Rich Presence buttons "Get Roblox MultiHub" and "Join Discord" (they pointed to the author's
+     GitHub and Discord server). The Discord bot, webhooks and Rich Presence work as before.
+   - Removed the .github folder (only used by the author to build on GitHub).
+   - The official update check (to the author's GitHub) is gone; NightFarmHub has its own updater (see 25).
+
+
+NAME, DATA AND UPDATES
+23) New name: NightFarmHub
+   - Every text in the program (title, menus, messages, Discord bot, webhook, Italian and English) says
+     NightFarmHub. The program is NightFarmHub.exe (the .bat files are updated). Removed 'Install
+     RobloxMultiHub.bat', which did not work (the installer folder was missing).
+   - Deliberately NOT renamed, so nothing is lost: the key that protects accounts.dat and internal names
+     (mutexes, Windows startup entries, the RAM cleaner task). On start the app points the Windows startup entry
+     to the new exe by itself.
+
+24) Data moved to the NightFarmHub folder by itself (Store.cs)
+   - Data now lives in %APPDATA%\NightFarmHub. On the first start, if that folder is empty and the old
+     %APPDATA%\RobloxMultiHub exists, everything is COPIED over (accounts, settings, backups, background, log),
+     with a line in the activity log.
+   - The old folder stays as a backup, with a LEGGIMI file explaining it. It can be deleted at any time.
+   - accounts.dat is copied byte for byte and its protection key is unchanged: accounts open as before.
+   - The copy goes to a temporary folder first and is then put in place in one step, so the app and the agent
+     starting together with Windows never see half a copy. Works even if the old log is still open.
+
+25) Automatic updates from GitHub (Updater.cs, MainForm.Updates.cs, publish\publish.ps1, 'Pubblica aggiornamento.bat')
+   - Versions are 1.0, 1.0.1, 1.0.2 ...: the publish script raises the third number when the current one is already
+     published (for 1.1 or 2.0, change AssemblyVersion in src\AssemblyInfo.cs by hand, e.g. "1.1.0.0"). The first
+     test builds numbered 1.4.6.x count as older than any release, so they update too.
+   - At startup (after 20 s) and every 3 hours, NightFarmHub asks GitHub (NightFarmHub/NightFarmHub) whether a
+     newer version is out. If so: a notification + Settings > Updates > 'Update now'. The automatic check can be
+     turned off there; 'Check now' checks at once.
+   - 'Update now': downloads the zip, verifies the SHA-256 written in the release notes, closes NightFarmHub (the
+     Roblox windows keep playing); a script closes the agent, keeps a copy of the old files, copies the new ones
+     and starts NightFarmHub again (and the agent, if it was running). If anything fails, the previous version is
+     put back. After the restart a notification says how it went.
+   - Accounts and settings (%APPDATA%\NightFarmHub) are never touched.
+   - Publishing: double-click 'Pubblica aggiornamento.bat' (needs gh, the GitHub command-line tool: winget install
+     --id GitHub.cli). It builds in a temporary folder (the running exe is not touched), raises the version if
+     that number is already published, makes NightFarmHub.zip and creates the GitHub release.
+
+
+NOTES
+   - Preview.cs and the "#if PREVIEW" blocks only build a test copy with fake accounts (/define:PREVIEW); in the
+     normal build they are not compiled and do nothing.
