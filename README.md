@@ -6,6 +6,7 @@
 
 [![Download](https://img.shields.io/badge/Download-latest-6E40C9?style=for-the-badge)](https://github.com/NightFarmHub/NightFarmHub/releases/latest/download/NightFarmHub.zip)
 [![Original project](https://img.shields.io/badge/Based%20on-Roblox%20MultiHub-5865F2?style=for-the-badge)](https://github.com/Roblox-MultiHub/Roblox-MultiHub)
+[![Discord](https://img.shields.io/badge/Discord-Join%20%26%20get%20help-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/5HDgSJz6YY)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge)](LICENSE)
 
 </div>
@@ -16,7 +17,7 @@
 
 NightFarmHub is a **modified version of [Roblox MultiHub](https://github.com/Roblox-MultiHub/Roblox-MultiHub)** by the Roblox MultiHub team, a free and open-source Roblox account manager and multi-instance launcher for Windows. All the core of the app — accounts, multi-instance, launching, window layouts, performance tools, presets, anti-AFK, macro recorder — is their work. Full credit to them: if you want the original app, get it from **[their repository](https://github.com/Roblox-MultiHub/Roblox-MultiHub)**.
 
-This repack starts from Roblox MultiHub **1.4.6** and adds features for running many accounts for hours (or overnight) without watching the screen: Discord remote control, automatic reconnect, captcha alerts, a live dashboard and its own auto-updater. It is **not** an official release and is not supported by the Roblox MultiHub team — please don't send them bug reports about NightFarmHub.
+This repack starts from Roblox MultiHub **1.4.6** and adds features for running many accounts for hours (or overnight) without watching the screen: Discord remote control, automatic reconnect, captcha alerts, a live dashboard and its own auto-updater. It is **not** an official release and is not supported by the Roblox MultiHub team — please don't send them bug reports about NightFarmHub (use the [NightFarmHub Discord](https://discord.gg/5HDgSJz6YY) instead).
 
 Like the original, NightFarmHub is released under the **GNU GPL-3.0**. The full source code is included in every download.
 
@@ -78,6 +79,10 @@ The complete, detailed list of changes is in [`CUSTOM_CHANGES.txt`](CUSTOM_CHANG
 Already using Roblox MultiHub? Your accounts and settings are copied over automatically on the first start (from `%APPDATA%\RobloxMultiHub` to `%APPDATA%\NightFarmHub`); the old folder is kept as a backup.
 
 After the first install you never need to download it again: updates arrive from inside the app.
+
+## 💬 Help & community
+
+Problems, questions or ideas? Join the **[NightFarmHub Discord](https://discord.gg/5HDgSJz6YY)**: open a ticket in **📩 tickets** for private help, post ideas in **💫 suggestions**, and check **📝 changelog** for news.
 
 ## ⚠️ Use at your own risk
 
